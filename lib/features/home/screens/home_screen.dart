@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/text_styles.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/shift_light_bar.dart';
+import '../../lean/providers/lean_provider.dart';
 import '../../ride/providers/sensor_provider.dart';
 import '../../speedometer/providers/speed_provider.dart';
+import '../../splits/providers/splits_provider.dart';
+import '../../trip/providers/trip_provider.dart';
 import '../widgets/split_layout.dart';
 import '../widgets/map_panel.dart';
 import '../widgets/data_panel.dart';
 import '../widgets/ride_control_bar.dart';
 
 /// Main screen — split layout with map + data panel.
+/// Allows landscape rotation while active; re-locks to portrait on dispose.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -22,39 +29,237 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   LayoutMode _layoutMode = LayoutMode.split6535;
 
   @override
+  void initState() {
+    super.initState();
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+  }
+
+  @override
+  void dispose() {
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final speedStats = ref.watch(speedStatsProvider);
-    // Normalize speed for shift light: 0–260 km/h range
     final speedNorm = (speedStats.currentKmh / 260.0).clamp(0.0, 1.0);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
+        child: OrientationBuilder(
+          builder: (context, orientation) {
+            return orientation == Orientation.landscape
+                ? _buildLandscape(speedNorm)
+                : _buildPortrait(speedNorm);
+          },
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Portrait — original layout unchanged
+  // ---------------------------------------------------------------------------
+
+  Widget _buildPortrait(double speedNorm) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          child: ShiftLightBar(value: speedNorm),
+        ),
+        _LayoutToggleBar(
+          current: _layoutMode,
+          onChanged: (mode) => setState(() => _layoutMode = mode),
+        ),
+        Expanded(
+          child: SplitLayout(
+            mode: _layoutMode,
+            mapPanel: const MapPanel(),
+            dataPanel: const DataPanel(),
+          ),
+        ),
+        const RideControlBar(),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Landscape — map on top, compact data strip below
+  // ---------------------------------------------------------------------------
+
+  Widget _buildLandscape(double speedNorm) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          child: ShiftLightBar(value: speedNorm),
+        ),
+        _LayoutToggleBar(
+          current: _layoutMode,
+          onChanged: (mode) => setState(() => _layoutMode = mode),
+        ),
+        Expanded(
+          child: switch (_layoutMode) {
+            LayoutMode.fullData => const DataPanel(),
+            _ => const MapPanel(),
+          },
+        ),
+        // Compact data strip — shown in all modes except full-map / full-data
+        if (_layoutMode != LayoutMode.fullMap &&
+            _layoutMode != LayoutMode.fullData)
+          const _LandscapeDataStrip(),
+        const RideControlBar(),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Landscape data strip
+// ---------------------------------------------------------------------------
+
+/// Compact fixed-height row of key metrics shown below the map in landscape.
+/// Replaces the scrollable DataPanel — shows only the most riding-critical info.
+class _LandscapeDataStrip extends ConsumerWidget {
+  const _LandscapeDataStrip();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fused = ref.watch(fusedReadingProvider).valueOrNull;
+    final speedStats = ref.watch(speedStatsProvider);
+    final leanState = ref.watch(leanProvider);
+    final tripState = ref.watch(tripProvider);
+    final splits = ref.watch(splitsProvider);
+
+    final lastSplit = splits.isNotEmpty ? splits.last : null;
+
+    return Container(
+      height: 76,
+      color: AppColors.surface,
+      child: Row(
+        children: [
+          _LandscapeTile(
+            label: 'SPEED',
+            value: Formatters.speed(fused?.speedKmh ?? 0),
+            unit: 'km/h',
+            sub: 'MAX ${Formatters.speed(speedStats.maxKmh)}',
+            valueColor: _speedColor(fused?.speedKmh ?? 0),
+          ),
+          _vDivider(),
+          _LandscapeTile(
+            label: 'LEAN',
+            value: Formatters.leanAngle(leanState.currentDeg),
+            sub:
+                'L ${Formatters.angle(leanState.maxLeftDeg)}  R ${Formatters.angle(leanState.maxRightDeg)}',
+            valueColor: _leanColor(leanState.currentDeg.abs()),
+          ),
+          _vDivider(),
+          _LandscapeTile(
+            label: 'DISTANCE',
+            value: Formatters.distanceKm(tripState.distanceMeters),
+            unit: 'km',
+            sub: Formatters.rideTimer(tripState.movingTimeSeconds),
+          ),
+          _vDivider(),
+          _LandscapeTile(
+            label: lastSplit != null ? 'SPLIT #${lastSplit.splitNumber}' : 'SPLIT',
+            value: lastSplit != null
+                ? Formatters.splitTime(lastSplit.durationMs)
+                : '—',
+            sub: lastSplit?.deltaMs != null
+                ? Formatters.splitDelta(lastSplit!.deltaMs!)
+                : '—',
+            subColor: lastSplit?.deltaMs != null
+                ? (lastSplit!.isFasterThanPrevious
+                    ? AppColors.faster
+                    : AppColors.slower)
+                : AppColors.dataTextDim,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _vDivider() =>
+      Container(width: 1, color: AppColors.divider);
+
+  Color _speedColor(double kmh) {
+    if (kmh > 160) return AppColors.gaugeDanger;
+    if (kmh > 100) return AppColors.gaugeWarn;
+    return AppColors.dataText;
+  }
+
+  Color _leanColor(double deg) {
+    if (deg > 45) return AppColors.slower;
+    if (deg > 30) return AppColors.caution;
+    return AppColors.dataText;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Landscape tile
+// ---------------------------------------------------------------------------
+
+class _LandscapeTile extends StatelessWidget {
+  const _LandscapeTile({
+    required this.label,
+    required this.value,
+    this.unit,
+    this.sub,
+    this.valueColor,
+    this.subColor,
+  });
+
+  final String label;
+  final String value;
+  final String? unit;
+  final String? sub;
+  final Color? valueColor;
+  final Color? subColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Shift light bar across top
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              child: ShiftLightBar(value: speedNorm),
+            Text(label, style: AppTextStyles.labelS),
+            const SizedBox(height: 2),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  value,
+                  style: AppTextStyles.valueM.copyWith(
+                    color: valueColor ?? AppColors.dataText,
+                  ),
+                ),
+                if (unit != null) ...[
+                  const SizedBox(width: 3),
+                  Text(unit!, style: AppTextStyles.labelS),
+                ],
+              ],
             ),
-
-            // Layout toggle bar
-            _LayoutToggleBar(
-              current: _layoutMode,
-              onChanged: (mode) => setState(() => _layoutMode = mode),
-            ),
-
-            // Main split layout
-            Expanded(
-              child: SplitLayout(
-                mode: _layoutMode,
-                mapPanel: const MapPanel(),
-                dataPanel: const DataPanel(),
+            if (sub != null)
+              Text(
+                sub!,
+                style: AppTextStyles.labelS.copyWith(
+                  color: subColor ?? AppColors.dataTextDim,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-
-            // Ride control bar
-            const RideControlBar(),
           ],
         ),
       ),
@@ -62,7 +267,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// Top bar for toggling layout mode.
+// ---------------------------------------------------------------------------
+// Layout toggle bar (unchanged)
+// ---------------------------------------------------------------------------
+
 class _LayoutToggleBar extends StatelessWidget {
   const _LayoutToggleBar({
     required this.current,
@@ -105,7 +313,6 @@ class _LayoutToggleBar extends StatelessWidget {
             onTap: () => onChanged(LayoutMode.fullData),
           ),
           const Spacer(),
-          // Settings
           IconButton(
             icon: const Icon(Icons.settings, size: 20),
             color: AppColors.iconInactive,
