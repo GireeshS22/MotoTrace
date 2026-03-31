@@ -6,6 +6,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:drive_data/core/sensors/sensor_models.dart';
 import 'package:drive_data/features/ride/providers/sensor_provider.dart';
+import 'package:drive_data/features/splits/providers/splits_provider.dart';
+import 'package:drive_data/features/splits/services/split_service.dart';
 
 part 'trip_provider.g.dart';
 
@@ -77,6 +79,8 @@ class TripState {
 ///
 /// Distance is derived from GPS displacement between successive readings.
 /// Stopped detection: speed < 2 km/h for > 3 seconds resets moving timer.
+/// Fires split events via [splitsProvider] and [activeSplitFlashProvider]
+/// whenever a split boundary is crossed.
 @riverpod
 class Trip extends _$Trip {
   static const double _stoppedSpeedKmh = 2.0;
@@ -84,14 +88,20 @@ class Trip extends _$Trip {
 
   FusedReading? _lastReading;
   DateTime? _lastUpdateTime;
-
-  // Tracks when the speed first dropped below the threshold.
   DateTime? _slowSince;
+
+  final _splitService = SplitService();
 
   @override
   TripState build() {
     ref.listen<AsyncValue<FusedReading>>(fusedReadingProvider, (_, asyncReading) {
       asyncReading.whenData(_onReading);
+    });
+
+    // Keep SplitService in sync with the user's chosen split distance.
+    _splitService.splitDistanceMeters = ref.read(splitDistanceProvider);
+    ref.listen<double>(splitDistanceProvider, (_, meters) {
+      _splitService.splitDistanceMeters = meters;
     });
 
     return const TripState();
@@ -115,6 +125,18 @@ class Trip extends _$Trip {
     double deltaDistance = 0.0;
     if (reading.isGpsValid) {
       deltaDistance = _haversine(prev, reading);
+    }
+
+    final newDistance = state.distanceMeters + deltaDistance;
+
+    // --- Split detection ---
+    final splitResult = _splitService.processDistance(
+      newDistance,
+      nowMs: now.millisecondsSinceEpoch,
+    );
+    if (splitResult != null) {
+      ref.read(splitsProvider.notifier).addSplit(splitResult);
+      ref.read(activeSplitFlashProvider.notifier).show(splitResult);
     }
 
     // --- Altitude change ---
@@ -145,7 +167,7 @@ class Trip extends _$Trip {
     _lastUpdateTime = now;
 
     state = state.copyWith(
-      distanceMeters: state.distanceMeters + deltaDistance,
+      distanceMeters: newDistance,
       movingTimeSeconds: state.movingTimeSeconds + movingDelta,
       totalTimeSeconds: state.totalTimeSeconds + totalDelta,
       currentAltitudeM: reading.altitudeM,
@@ -170,11 +192,13 @@ class Trip extends _$Trip {
     return earthRadius * c;
   }
 
-  /// Reset all trip data — call at the start of a new ride.
+  /// Reset all trip data and splits — call at the start of a new ride.
   void reset() {
     _lastReading = null;
     _lastUpdateTime = null;
     _slowSince = null;
+    _splitService.reset();
+    ref.read(splitsProvider.notifier).reset();
     state = const TripState();
   }
 }
