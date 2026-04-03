@@ -11,8 +11,14 @@ import 'package:drive_data/core/sensors/sensor_models.dart';
 import 'package:drive_data/core/storage/storage_service.dart';
 import 'package:drive_data/core/services/ride_notification_service.dart';
 
+import 'package:drive_data/features/lean/providers/lean_provider.dart';
+import 'package:drive_data/features/gforce/providers/gforce_provider.dart';
+import 'package:drive_data/features/trip/providers/trip_provider.dart';
+import 'package:drive_data/features/splits/providers/splits_provider.dart';
+
 import '../models/ride_state.dart';
 import '../services/ride_service.dart';
+import 'map_trail_provider.dart';
 import 'sensor_provider.dart';
 
 part 'ride_provider.g.dart'; // GENERATED CODE - run build_runner
@@ -52,7 +58,7 @@ RideService rideService(RideServiceRef ref) {
 ///
 /// Consumers watch [rideProvider] to react to status changes and display
 /// real-time stats. Use [ref.read(rideProvider.notifier)] to call actions.
-@riverpod
+@Riverpod(keepAlive: true)
 class Ride extends _$Ride {
   static const double _movingSpeedThresholdKmh = 3.0;
   static const Duration _timerInterval = Duration(seconds: 1);
@@ -94,6 +100,13 @@ class Ride extends _$Ride {
     final String sessionId = await service.startRide();
 
     await WakelockPlus.enable();
+
+    // Reset all session providers for a fresh ride
+    ref.read(tripProvider.notifier).reset();
+    ref.read(leanProvider.notifier).reset();
+    ref.read(gForceProvider.notifier).reset();
+    ref.read(splitsProvider.notifier).reset();
+    ref.read(mapTrailProvider.notifier).reset();
 
     _previousAltitudeM = null;
 

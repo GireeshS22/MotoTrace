@@ -17,7 +17,7 @@ String _$speedStatsHash() => r'e743e7570a976ade169ea2fb2b80b27d6dc77679';
 /// Copied from [SpeedStats].
 @ProviderFor(SpeedStats)
 final speedStatsProvider =
-    AutoDisposeNotifierProvider<SpeedStats, SpeedStatsData>.internal(
+    NotifierProvider<SpeedStats, SpeedStatsData>.internal(
   SpeedStats.new,
   name: r'speedStatsProvider',
   debugGetCreateSourceHash:
@@ -26,6 +26,6 @@ final speedStatsProvider =
   allTransitiveDependencies: null,
 );
 
-typedef _$SpeedStats = AutoDisposeNotifier<SpeedStatsData>;
+typedef _$SpeedStats = Notifier<SpeedStatsData>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package

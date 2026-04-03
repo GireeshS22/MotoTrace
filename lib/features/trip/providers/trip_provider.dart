@@ -81,7 +81,7 @@ class TripState {
 /// Stopped detection: speed < 2 km/h for > 3 seconds resets moving timer.
 /// Fires split events via [splitsProvider] and [activeSplitFlashProvider]
 /// whenever a split boundary is crossed.
-@riverpod
+@Riverpod(keepAlive: true)
 class Trip extends _$Trip {
   static const double _stoppedSpeedKmh = 2.0;
   static const Duration _stoppedGracePeriod = Duration(seconds: 3);

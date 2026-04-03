@@ -12,7 +12,7 @@ part 'splits_provider.g.dart';
 
 /// Holds all completed [SplitResult]s for the current ride, in order.
 /// Starts empty; grows as splits complete.
-@riverpod
+@Riverpod(keepAlive: true)
 class Splits extends _$Splits {
   @override
   List<SplitResult> build() => const [];
@@ -34,7 +34,7 @@ class Splits extends _$Splits {
 
 /// Target distance per split in metres.
 /// Default 1000 = 1 KM.  User can change to 500, 2000, 5000, etc.
-@riverpod
+@Riverpod(keepAlive: true)
 class SplitDistance extends _$SplitDistance {
   @override
   double build() => 1000.0;
@@ -48,7 +48,7 @@ class SplitDistance extends _$SplitDistance {
 
 /// Holds the most recent [SplitResult] for a 10-second flash overlay.
 /// Automatically clears itself after the timer expires.
-@riverpod
+@Riverpod(keepAlive: true)
 class ActiveSplitFlash extends _$ActiveSplitFlash {
   Timer? _clearTimer;
 

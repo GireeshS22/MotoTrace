@@ -77,7 +77,7 @@ class GForceState {
 ///
 /// [recentReadings] — rolling 60-entry buffer powering the live dot trail.
 /// [sessionPoints]  — all readings this session for the traction circle.
-@riverpod
+@Riverpod(keepAlive: true)
 class GForce extends _$GForce {
   static const int _bufferSize = 60;
 

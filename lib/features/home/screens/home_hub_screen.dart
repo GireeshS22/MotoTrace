@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../ride/providers/sensor_provider.dart';
+import '../../ride/providers/ride_provider.dart';
 import '../providers/sensor_availability_provider.dart';
 import '../widgets/sensor_status_card.dart';
 
@@ -161,7 +162,10 @@ class HomeHubScreen extends ConsumerWidget {
                 width: double.infinity,
                 height: 56,
                 child: _StartRideButton(
-                  onTap: () => context.push('/ride'),
+                  onTap: () async {
+                    await ref.read(rideProvider.notifier).startRide();
+                    if (context.mounted) context.push('/ride');
+                  },
                 ),
               ),
 

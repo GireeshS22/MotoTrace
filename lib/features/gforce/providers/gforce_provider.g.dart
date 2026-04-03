@@ -16,7 +16,7 @@ String _$gForceHash() => r'266862d58270426da3dde0ff9a0ecc3df97e597f';
 /// Copied from [GForce].
 @ProviderFor(GForce)
 final gForceProvider =
-    AutoDisposeNotifierProvider<GForce, GForceState>.internal(
+    NotifierProvider<GForce, GForceState>.internal(
   GForce.new,
   name: r'gForceProvider',
   debugGetCreateSourceHash:
@@ -25,6 +25,6 @@ final gForceProvider =
   allTransitiveDependencies: null,
 );
 
-typedef _$GForce = AutoDisposeNotifier<GForceState>;
+typedef _$GForce = Notifier<GForceState>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package

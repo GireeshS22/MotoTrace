@@ -53,7 +53,7 @@ class SpeedStatsData {
 /// [maxKmh] and [avgKmh] reset automatically when a new ride starts.
 /// [movingAvg5minKmh] is the mean over the last 300 GPS-tick samples
 /// (approximately 5 minutes at ~1 Hz GPS rate).
-@riverpod
+@Riverpod(keepAlive: true)
 class SpeedStats extends _$SpeedStats {
   static const int _movingWindowSize = 300; // ~5 min at 1 Hz GPS
 

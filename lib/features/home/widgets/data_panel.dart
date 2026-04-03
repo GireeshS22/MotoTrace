@@ -3,10 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/data_tile.dart';
 import '../../ride/providers/sensor_provider.dart';
-import '../../ride/providers/ride_provider.dart';
-import '../../ride/models/ride_state.dart';
 import '../../speedometer/providers/speed_provider.dart';
 import '../../splits/providers/splits_provider.dart';
 import '../../lean/providers/lean_provider.dart';
@@ -14,14 +11,13 @@ import '../../gforce/providers/gforce_provider.dart';
 import '../../trip/providers/trip_provider.dart';
 import '../../splits/widgets/split_flash.dart';
 
-/// Scrollable data panel shown in the split layout.
-/// Stacks all live data metrics vertically.
+/// Non-scrollable data panel — all metrics share the available space via
+/// Expanded flex so nothing overflows in portrait split or landscape full-data.
 class DataPanel extends ConsumerWidget {
   const DataPanel({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final rideState = ref.watch(rideProvider);
     final fused = ref.watch(fusedReadingProvider).valueOrNull;
     final speedStats = ref.watch(speedStatsProvider);
     final leanState = ref.watch(leanProvider);
@@ -30,147 +26,161 @@ class DataPanel extends ConsumerWidget {
     final splits = ref.watch(splitsProvider);
     final flashSplit = ref.watch(activeSplitFlashProvider);
 
-    final isRecording = rideState.status == RideStatus.recording;
+    final lastSplit = splits.isNotEmpty ? splits.last : null;
 
     return ColoredBox(
       color: AppColors.background,
       child: Column(
         children: [
-          // Split flash overlay — sits at top of data panel
           if (flashSplit != null)
             SplitFlash(
               split: flashSplit,
               onDismiss: () =>
                   ref.read(activeSplitFlashProvider.notifier).dismiss(),
             ),
-
-          // Scrollable data
           Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
+            child: Column(
               children: [
-                // Speed
-                DataTile(
-                  label: 'SPEED',
-                  value: Formatters.speed(fused?.speedKmh ?? 0),
-                  unit: 'km/h',
-                  valueColor: _speedColor(fused?.speedKmh ?? 0),
-                ),
-
-                DataTileRow(
-                  left: DataTile(
-                    label: 'MAX',
-                    value: Formatters.speed(speedStats.maxKmh),
+                // ── SPEED ──────────────────────────────────────────────────
+                Expanded(
+                  flex: 3,
+                  child: _FitTile(
+                    label: 'SPEED',
+                    value: Formatters.speed(fused?.speedKmh ?? 0),
                     unit: 'km/h',
-                    compact: true,
-                  ),
-                  right: DataTile(
-                    label: 'AVG',
-                    value: Formatters.speed(speedStats.avgKmh),
-                    unit: 'km/h',
-                    compact: true,
+                    valueColor: _speedColor(fused?.speedKmh ?? 0),
+                    large: true,
                   ),
                 ),
-
-                const _Divider(),
-
-                // Lean angle
-                DataTile(
-                  label: 'LEAN',
-                  value: Formatters.leanAngle(leanState.currentDeg),
-                  valueColor: _leanColor(leanState.currentDeg.abs()),
-                ),
-                DataTileRow(
-                  left: DataTile(
-                    label: 'MAX LEFT',
-                    value: Formatters.angle(leanState.maxLeftDeg),
-                    compact: true,
-                  ),
-                  right: DataTile(
-                    label: 'MAX RIGHT',
-                    value: Formatters.angle(leanState.maxRightDeg),
-                    compact: true,
-                  ),
-                ),
-
-                const _Divider(),
-
-                // G-Force
-                DataTileRow(
-                  left: DataTile(
-                    label: 'LONG G',
-                    value: Formatters.gForce(gforceState.currentLongG),
-                    compact: true,
-                  ),
-                  right: DataTile(
-                    label: 'LAT G',
-                    value: Formatters.gForce(gforceState.currentLatG),
-                    compact: true,
-                  ),
-                ),
-                DataTile(
-                  label: 'MAX G',
-                  value: Formatters.gForce(gforceState.maxTotalG),
-                  compact: true,
-                ),
-
-                const _Divider(),
-
-                // Splits
-                if (splits.isNotEmpty) ...[
-                  DataTile(
-                    label: 'LAST SPLIT',
-                    value: Formatters.splitTime(splits.last.durationMs),
-                  ),
-                  if (splits.last.deltaMs != null)
-                    DataTile(
-                      label: 'SPLIT DELTA',
-                      value: Formatters.splitDelta(splits.last.deltaMs!),
-                      valueColor: splits.last.isFasterThanPrevious
-                          ? AppColors.faster
-                          : AppColors.slower,
-                      compact: true,
+                Expanded(
+                  flex: 2,
+                  child: Row(children: [
+                    Expanded(
+                      child: _FitTile(
+                        label: 'MAX',
+                        value: Formatters.speed(speedStats.maxKmh),
+                        unit: 'km/h',
+                      ),
                     ),
-                  const _Divider(),
-                ],
-
-                // Trip
-                DataTile(
-                  label: 'DISTANCE',
-                  value: Formatters.distanceKm(tripState.distanceMeters),
-                  unit: 'km',
+                    _vDiv(),
+                    Expanded(
+                      child: _FitTile(
+                        label: 'AVG',
+                        value: Formatters.speed(speedStats.avgKmh),
+                        unit: 'km/h',
+                      ),
+                    ),
+                  ]),
                 ),
-                DataTileRow(
-                  left: DataTile(
-                    label: 'MOVING',
-                    value: Formatters.rideTimer(tripState.movingTimeSeconds),
-                    compact: true,
-                  ),
-                  right: DataTile(
-                    label: 'TOTAL',
-                    value: Formatters.rideTimer(tripState.totalTimeSeconds),
-                    compact: true,
-                  ),
-                ),
-
-                const _Divider(),
-
-                // Elevation
-                DataTileRow(
-                  left: DataTile(
-                    label: 'ALTITUDE',
-                    value: Formatters.altitude(
-                        fused?.altitudeM ?? 0),
-                    compact: true,
-                  ),
-                  right: DataTile(
-                    label: 'ASCENT',
-                    value: Formatters.altitude(tripState.totalAscentM),
-                    compact: true,
+                _hDiv(),
+                // ── LEAN ───────────────────────────────────────────────────
+                Expanded(
+                  flex: 3,
+                  child: _FitTile(
+                    label: 'LEAN',
+                    value: Formatters.leanAngle(leanState.currentDeg),
+                    valueColor: _leanColor(leanState.currentDeg.abs()),
+                    large: true,
                   ),
                 ),
-
-                const SizedBox(height: 80), // breathing room above control bar
+                Expanded(
+                  flex: 2,
+                  child: Row(children: [
+                    Expanded(
+                      child: _FitTile(
+                        label: 'MAX L',
+                        value: Formatters.angle(leanState.maxLeftDeg),
+                      ),
+                    ),
+                    _vDiv(),
+                    Expanded(
+                      child: _FitTile(
+                        label: 'MAX R',
+                        value: Formatters.angle(leanState.maxRightDeg),
+                      ),
+                    ),
+                  ]),
+                ),
+                _hDiv(),
+                // ── G-FORCE ────────────────────────────────────────────────
+                Expanded(
+                  flex: 2,
+                  child: Row(children: [
+                    Expanded(
+                      child: _FitTile(
+                        label: 'LONG G',
+                        value: Formatters.gForce(gforceState.currentLongG),
+                      ),
+                    ),
+                    _vDiv(),
+                    Expanded(
+                      child: _FitTile(
+                        label: 'LAT G',
+                        value: Formatters.gForce(gforceState.currentLatG),
+                      ),
+                    ),
+                  ]),
+                ),
+                _hDiv(),
+                // ── DISTANCE ───────────────────────────────────────────────
+                Expanded(
+                  flex: 3,
+                  child: _FitTile(
+                    label: 'DISTANCE',
+                    value: Formatters.distanceKm(tripState.distanceMeters),
+                    unit: 'km',
+                    large: true,
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Row(children: [
+                    Expanded(
+                      child: _FitTile(
+                        label: 'MOVING',
+                        value: Formatters.rideTimer(tripState.movingTimeSeconds),
+                      ),
+                    ),
+                    _vDiv(),
+                    Expanded(
+                      child: _FitTile(
+                        label: 'TOTAL',
+                        value: Formatters.rideTimer(tripState.totalTimeSeconds),
+                      ),
+                    ),
+                  ]),
+                ),
+                // ── SPLIT + ALTITUDE ───────────────────────────────────────
+                Expanded(
+                  flex: 2,
+                  child: Row(children: [
+                    Expanded(
+                      child: _FitTile(
+                        label: lastSplit != null
+                            ? 'SPLIT #${lastSplit.splitNumber}'
+                            : 'SPLIT',
+                        value: lastSplit != null
+                            ? Formatters.splitTime(lastSplit.durationMs)
+                            : '—',
+                        subValue: lastSplit?.deltaMs != null
+                            ? Formatters.splitDelta(lastSplit!.deltaMs!)
+                            : null,
+                        subColor: lastSplit?.deltaMs != null
+                            ? (lastSplit!.isFasterThanPrevious
+                                ? AppColors.faster
+                                : AppColors.slower)
+                            : null,
+                      ),
+                    ),
+                    _vDiv(),
+                    Expanded(
+                      child: _FitTile(
+                        label: 'ALTITUDE',
+                        value: Formatters.altitude(fused?.altitudeM ?? 0),
+                      ),
+                    ),
+                  ]),
+                ),
               ],
             ),
           ),
@@ -178,6 +188,9 @@ class DataPanel extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _hDiv() => Container(height: 4, color: AppColors.background);
+  Widget _vDiv() => Container(width: 1, color: AppColors.divider);
 
   Color _speedColor(double kmh) {
     if (kmh > 160) return AppColors.gaugeDanger;
@@ -192,11 +205,84 @@ class DataPanel extends ConsumerWidget {
   }
 }
 
-class _Divider extends StatelessWidget {
-  const _Divider();
+// ---------------------------------------------------------------------------
+// Tile that fills whatever height Expanded gives it — no fixed minHeight.
+// Value text uses FittedBox so it scales down if space is very tight.
+// ---------------------------------------------------------------------------
+
+class _FitTile extends StatelessWidget {
+  const _FitTile({
+    required this.label,
+    required this.value,
+    this.unit,
+    this.valueColor,
+    this.subValue,
+    this.subColor,
+    this.large = false,
+  });
+
+  final String label;
+  final String value;
+  final String? unit;
+  final Color? valueColor;
+  final String? subValue;
+  final Color? subColor;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
-    return Container(height: 4, color: AppColors.background);
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(
+          bottom: BorderSide(color: AppColors.divider, width: 1),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            style: AppTextStyles.labelS,
+            maxLines: 1,
+            overflow: TextOverflow.clip,
+          ),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    value,
+                    style: (large
+                            ? AppTextStyles.valueL
+                            : AppTextStyles.valueM)
+                        .copyWith(color: valueColor ?? AppColors.dataText),
+                  ),
+                  if (unit != null) ...[
+                    const SizedBox(width: 3),
+                    Text(unit!, style: AppTextStyles.labelS),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (subValue != null)
+            Text(
+              subValue!,
+              style: AppTextStyles.labelS.copyWith(
+                color: subColor ?? AppColors.dataTextDim,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+        ],
+      ),
+    );
   }
 }

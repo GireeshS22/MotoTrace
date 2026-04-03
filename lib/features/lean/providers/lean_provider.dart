@@ -53,7 +53,7 @@ class LeanState {
 ///
 /// [maxLeftDeg] and [maxRightDeg] are reset whenever [reset] is called
 /// (typically at ride start).
-@riverpod
+@Riverpod(keepAlive: true)
 class Lean extends _$Lean {
   @override
   LeanState build() {

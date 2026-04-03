@@ -97,14 +97,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildLandscape(double speedNorm) {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          child: ShiftLightBar(value: speedNorm),
-        ),
-        _LayoutToggleBar(
-          current: _layoutMode,
-          onChanged: (mode) => setState(() => _layoutMode = mode),
-        ),
+        // Toggle bar hidden in landscape — every pixel counts vertically
         Expanded(
           child: switch (_layoutMode) {
             LayoutMode.fullData => const DataPanel(),

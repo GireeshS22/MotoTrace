@@ -39,7 +39,7 @@ final rideServiceProvider = Provider<RideService>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef RideServiceRef = ProviderRef<RideService>;
-String _$rideHash() => r'7ee4b30f780c89e32bb63991c266f549947fbce4';
+String _$rideHash() => r'ddc2109b745d710d5c7b9e0704bc71436a725f39';
 
 /// Manages the full lifecycle of an active ride: start → record → stop/pause.
 ///
@@ -49,7 +49,7 @@ String _$rideHash() => r'7ee4b30f780c89e32bb63991c266f549947fbce4';
 /// Copied from [Ride].
 @ProviderFor(Ride)
 final rideProvider =
-    AutoDisposeNotifierProvider<Ride, ActiveRideState>.internal(
+    NotifierProvider<Ride, ActiveRideState>.internal(
   Ride.new,
   name: r'rideProvider',
   debugGetCreateSourceHash:
@@ -58,6 +58,6 @@ final rideProvider =
   allTransitiveDependencies: null,
 );
 
-typedef _$Ride = AutoDisposeNotifier<ActiveRideState>;
+typedef _$Ride = Notifier<ActiveRideState>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package

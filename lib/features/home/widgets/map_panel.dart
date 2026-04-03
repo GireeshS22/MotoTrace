@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/text_styles.dart';
+import '../../ride/providers/map_trail_provider.dart';
 import '../../ride/providers/sensor_provider.dart';
 
 /// Map panel using flutter_map with OpenStreetMap tiles.
@@ -17,24 +18,20 @@ class MapPanel extends ConsumerStatefulWidget {
 
 class _MapPanelState extends ConsumerState<MapPanel> {
   final MapController _mapController = MapController();
-  final List<LatLng> _trail = [];
-  static const int _maxTrailPoints = 500;
   bool _followUser = true;
 
   @override
   Widget build(BuildContext context) {
     final fusedAsync = ref.watch(fusedReadingProvider);
+    final trail = ref.watch(mapTrailProvider);
 
     return fusedAsync.when(
       data: (fused) {
         if (fused.isGpsValid) {
           final pos = LatLng(fused.latitude, fused.longitude);
 
-          // Append to trail
-          if (_trail.isEmpty || _trail.last != pos) {
-            _trail.add(pos);
-            if (_trail.length > _maxTrailPoints) _trail.removeAt(0);
-          }
+          // Append to trail (provider persists across widget rebuilds)
+          ref.read(mapTrailProvider.notifier).addPoint(pos);
 
           // Follow user
           if (_followUser) {
@@ -64,11 +61,11 @@ class _MapPanelState extends ConsumerState<MapPanel> {
                   userAgentPackageName: 'com.drivedata.app',
                   // Falls back gracefully when offline — tiles cached by OS
                 ),
-                if (_trail.length > 1)
+                if (trail.length > 1)
                   PolylineLayer(
                     polylines: [
                       Polyline(
-                        points: _trail,
+                        points: trail,
                         strokeWidth: 3.0,
                         color: AppColors.gaugeNormal.withOpacity(0.8),
                       ),
@@ -98,9 +95,9 @@ class _MapPanelState extends ConsumerState<MapPanel> {
                 child: _RecenterButton(
                   onTap: () {
                     setState(() => _followUser = true);
-                    if (_trail.isNotEmpty) {
+                    if (trail.isNotEmpty) {
                       _mapController.move(
-                        _trail.last,
+                        trail.last,
                         _mapController.camera.zoom,
                       );
                     }

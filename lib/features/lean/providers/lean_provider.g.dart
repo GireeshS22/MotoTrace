@@ -15,7 +15,7 @@ String _$leanHash() => r'4448dc705bfdcfcc71dbf2e45605bd3feea4c04a';
 ///
 /// Copied from [Lean].
 @ProviderFor(Lean)
-final leanProvider = AutoDisposeNotifierProvider<Lean, LeanState>.internal(
+final leanProvider = NotifierProvider<Lean, LeanState>.internal(
   Lean.new,
   name: r'leanProvider',
   debugGetCreateSourceHash:
@@ -24,6 +24,6 @@ final leanProvider = AutoDisposeNotifierProvider<Lean, LeanState>.internal(
   allTransitiveDependencies: null,
 );
 
-typedef _$Lean = AutoDisposeNotifier<LeanState>;
+typedef _$Lean = Notifier<LeanState>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package
