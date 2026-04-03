@@ -12,17 +12,17 @@ import 'features/history/screens/ride_detail_screen.dart';
 import 'features/settings/screens/settings_screen.dart';
 import 'features/tags/screens/tag_stats_screen.dart';
 
-class DriveDataApp extends ConsumerStatefulWidget {
-  const DriveDataApp({super.key, required this.onboardingCompleted});
+class MotoTraceApp extends ConsumerStatefulWidget {
+  const MotoTraceApp({super.key, required this.onboardingCompleted});
 
   /// Seeded from SharedPreferences before runApp.
   final bool onboardingCompleted;
 
   @override
-  ConsumerState<DriveDataApp> createState() => _DriveDataAppState();
+  ConsumerState<MotoTraceApp> createState() => _MotoTraceAppState();
 }
 
-class _DriveDataAppState extends ConsumerState<DriveDataApp> {
+class _MotoTraceAppState extends ConsumerState<MotoTraceApp> {
   late final GoRouter _router;
 
   @override
@@ -80,7 +80,7 @@ class _DriveDataAppState extends ConsumerState<DriveDataApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'DriveData',
+      title: 'MotoTrace',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
       routerConfig: _router,

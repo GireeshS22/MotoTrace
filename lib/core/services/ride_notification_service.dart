@@ -19,7 +19,7 @@ class RideNotificationService {
   bool _initialized = false;
 
   static const int _notificationId = 42;
-  static const String _channelId = 'drivedata_ride';
+  static const String _channelId = 'mototrace_ride';
   static const String _channelName = 'Ride Recording';
   static const String _channelDesc =
       'Shown while a ride is being recorded in the background';
@@ -80,7 +80,7 @@ class RideNotificationService {
         : '${Formatters.speed(speedKmh)} km/h';
 
     final body = '$distStr • $timeStr • $speedStr';
-    final title = isPaused ? 'DriveData — Paused' : 'DriveData — Recording';
+    final title = isPaused ? 'MotoTrace — Paused' : 'MotoTrace — Recording';
 
     final androidDetails = AndroidNotificationDetails(
       _channelId,

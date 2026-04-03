@@ -119,7 +119,7 @@ class _WelcomePage extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            'DRIVEDATA',
+            'MOTOTRACE',
             style: AppTextStyles.headingL.copyWith(
               fontSize: 28,
               letterSpacing: 4,

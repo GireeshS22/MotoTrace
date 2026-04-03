@@ -49,7 +49,7 @@ Future<void> main() async {
         imuServiceProvider.overrideWithValue(imuService),
       ],
       // Safety/onboarding screen always shows on fresh launch — not persisted
-      child: const DriveDataApp(onboardingCompleted: false),
+      child: const MotoTraceApp(onboardingCompleted: false),
     ),
   );
 }

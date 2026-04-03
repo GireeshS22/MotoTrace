@@ -76,7 +76,7 @@ class HomeHubScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'DRIVEDATA',
+                      'MOTOTRACE',
                       style: AppTextStyles.headingL.copyWith(
                         fontSize: 22,
                         letterSpacing: 5,
