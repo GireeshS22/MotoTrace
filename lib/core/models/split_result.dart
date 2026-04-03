@@ -6,6 +6,7 @@ class SplitResult {
     required this.durationMs,
     required this.completedAt,
     this.previousDurationMs,
+    this.tagAvgDurationMs,
   });
 
   final int splitNumber;
@@ -13,6 +14,9 @@ class SplitResult {
   final int durationMs;
   final DateTime completedAt;
   final int? previousDurationMs;  // null if this is the first split
+  /// Average duration for this split number across all rides with the same tag.
+  /// Null when no tag is set or not enough history.
+  final int? tagAvgDurationMs;
 
   /// Delta vs previous split in milliseconds.
   /// Negative = faster, positive = slower.
@@ -24,6 +28,19 @@ class SplitResult {
   /// True if this split is faster than the previous one.
   bool get isFasterThanPrevious {
     final delta = deltaMs;
+    if (delta == null) return false;
+    return delta < 0;
+  }
+
+  /// Delta vs tag average in milliseconds. Negative = faster than avg.
+  int? get tagDeltaMs {
+    if (tagAvgDurationMs == null) return null;
+    return durationMs - tagAvgDurationMs!;
+  }
+
+  /// True if this split beat the tag average.
+  bool get isFasterThanTagAvg {
+    final delta = tagDeltaMs;
     if (delta == null) return false;
     return delta < 0;
   }

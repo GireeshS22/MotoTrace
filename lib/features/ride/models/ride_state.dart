@@ -7,6 +7,7 @@ class ActiveRideState {
     required this.status,
     this.sessionId,
     this.startedAt,
+    this.tag,
     this.distanceMeters = 0.0,
     this.movingTimeSeconds = 0,
     this.totalTimeSeconds = 0,
@@ -23,6 +24,9 @@ class ActiveRideState {
 
   /// Wall-clock time when the ride was started. Null when idle.
   final DateTime? startedAt;
+
+  /// Optional tag assigned at ride start (e.g. "home - office").
+  final String? tag;
 
   /// Accumulated GPS-derived distance in metres.
   final double distanceMeters;
@@ -70,6 +74,7 @@ class ActiveRideState {
     RideStatus? status,
     String? sessionId,
     DateTime? startedAt,
+    String? tag,
     double? distanceMeters,
     int? movingTimeSeconds,
     int? totalTimeSeconds,
@@ -82,6 +87,7 @@ class ActiveRideState {
       status: status ?? this.status,
       sessionId: sessionId ?? this.sessionId,
       startedAt: startedAt ?? this.startedAt,
+      tag: tag ?? this.tag,
       distanceMeters: distanceMeters ?? this.distanceMeters,
       movingTimeSeconds: movingTimeSeconds ?? this.movingTimeSeconds,
       totalTimeSeconds: totalTimeSeconds ?? this.totalTimeSeconds,

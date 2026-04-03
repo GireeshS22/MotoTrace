@@ -21,7 +21,7 @@ class RideService {
   // ---------------------------------------------------------------------------
 
   /// Creates a new ride session record in the database and returns its UUID.
-  Future<String> startRide() async {
+  Future<String> startRide({String? tag}) async {
     final String id = _generateId();
     final DateTime now = DateTime.now();
 
@@ -29,6 +29,7 @@ class RideService {
       RideSessionsCompanion.insert(
         id: id,
         startedAt: now,
+        tag: tag != null ? Value(tag) : const Value.absent(),
       ),
     );
 

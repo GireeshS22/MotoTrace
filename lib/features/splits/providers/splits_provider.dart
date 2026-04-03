@@ -14,16 +14,33 @@ part 'splits_provider.g.dart';
 /// Starts empty; grows as splits complete.
 @Riverpod(keepAlive: true)
 class Splits extends _$Splits {
+  /// Average split durations for the current tag, keyed by split number.
+  /// Empty when the ride is untagged or has no history.
+  Map<int, int> _tagAvgSplits = {};
+
   @override
   List<SplitResult> build() => const [];
 
-  /// Append a newly completed split.
+  /// Append a newly completed split, injecting tag avg if available.
   void addSplit(SplitResult result) {
-    state = [...state, result];
+    final avgMs = _tagAvgSplits[result.splitNumber];
+    final enriched = avgMs != null
+        ? SplitResult(
+            splitNumber: result.splitNumber,
+            distanceMeters: result.distanceMeters,
+            durationMs: result.durationMs,
+            completedAt: result.completedAt,
+            previousDurationMs: result.previousDurationMs,
+            tagAvgDurationMs: avgMs,
+          )
+        : result;
+    state = [...state, enriched];
   }
 
   /// Clear all splits — call at ride start.
-  void reset() {
+  /// Pass [tagAvgSplits] to enable live comparison against tag history.
+  void reset({Map<int, int> tagAvgSplits = const {}}) {
+    _tagAvgSplits = tagAvgSplits;
     state = const [];
   }
 }

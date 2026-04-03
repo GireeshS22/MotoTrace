@@ -71,9 +71,16 @@ class _SplitFlashState extends State<SplitFlash>
   @override
   Widget build(BuildContext context) {
     final split = widget.split;
-    final faster = split.isFasterThanPrevious;
-    final deltaMs = split.deltaMs;
-    final bgColor = faster ? AppColors.faster : AppColors.slower;
+    final tagDeltaMs = split.tagDeltaMs;
+    final prevDeltaMs = split.deltaMs;
+
+    // Color is driven by tag delta if available, otherwise prev-split delta.
+    final bool isFaster = tagDeltaMs != null
+        ? split.isFasterThanTagAvg
+        : split.isFasterThanPrevious;
+    final bgColor = (tagDeltaMs != null || prevDeltaMs != null)
+        ? (isFaster ? AppColors.faster : AppColors.slower)
+        : AppColors.surface;
 
     // Text on a saturated background needs dark contrast.
     const textColor = Color(0xFF0A0A0A);
@@ -85,15 +92,27 @@ class _SplitFlashState extends State<SplitFlash>
         child: Container(
           width: double.infinity,
           color: bgColor,
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // --- Large delta ---
-              if (deltaMs != null)
+              // --- Primary delta (tag avg preferred over prev-split) ---
+              if (tagDeltaMs != null) ...[
                 Text(
-                  Formatters.splitDelta(deltaMs),
+                  Formatters.splitDelta(tagDeltaMs),
+                  style: AppTextStyles.displayM.copyWith(
+                    color: textColor,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  'vs route avg',
+                  style: AppTextStyles.labelS.copyWith(color: textColor),
+                ),
+              ] else if (prevDeltaMs != null)
+                Text(
+                  Formatters.splitDelta(prevDeltaMs),
                   style: AppTextStyles.displayM.copyWith(
                     color: textColor,
                     fontWeight: FontWeight.w800,
@@ -103,6 +122,16 @@ class _SplitFlashState extends State<SplitFlash>
                 Text(
                   'FIRST SPLIT',
                   style: AppTextStyles.headingL.copyWith(color: textColor),
+                ),
+
+              // --- Secondary: prev-split delta (only if tag delta is primary) ---
+              if (tagDeltaMs != null && prevDeltaMs != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    '${Formatters.splitDelta(prevDeltaMs)} vs prev',
+                    style: AppTextStyles.labelM.copyWith(color: textColor),
+                  ),
                 ),
 
               const SizedBox(height: 6),

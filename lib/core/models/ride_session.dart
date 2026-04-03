@@ -19,6 +19,7 @@ class RideSession {
     this.startPosition,
     this.endPosition,
     this.notes,
+    this.tag,
   });
 
   final String id;
@@ -47,6 +48,7 @@ class RideSession {
   final GeoPoint? endPosition;
 
   final String? notes;
+  final String? tag;
 
   bool get isActive => endedAt == null;
 
@@ -68,6 +70,7 @@ class RideSession {
     GeoPoint? startPosition,
     GeoPoint? endPosition,
     String? notes,
+    String? tag,
   }) {
     return RideSession(
       id: id ?? this.id,
@@ -85,6 +88,7 @@ class RideSession {
       startPosition: startPosition ?? this.startPosition,
       endPosition: endPosition ?? this.endPosition,
       notes: notes ?? this.notes,
+      tag: tag ?? this.tag,
     );
   }
 }

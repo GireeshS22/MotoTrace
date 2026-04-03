@@ -40,6 +40,7 @@ class RideSessions extends Table {
   RealColumn get endLng => real().nullable()();
 
   TextColumn get notes => text().nullable()();
+  TextColumn get tag => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -88,12 +89,17 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (Migrator m) async {
           await m.createAll();
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            await m.addColumn(rideSessions, rideSessions.tag);
+          }
         },
       );
 }

@@ -34,12 +34,45 @@ class RideDao extends DatabaseAccessor<AppDatabase> with _$RideDaoMixin {
   }
 
   // -------------------------------------------------------------------------
+  // Tag operations
+  // -------------------------------------------------------------------------
+
+  /// Update or clear the tag for a session.
+  Future<void> updateTag(String id, String? tag) =>
+      (update(rideSessions)..where((tbl) => tbl.id.equals(id)))
+          .write(RideSessionsCompanion(tag: Value(tag)));
+
+  // -------------------------------------------------------------------------
   // Reads
   // -------------------------------------------------------------------------
 
   /// Stream of all sessions ordered newest-first.
   Stream<List<RideSession>> watchAllSessions() {
     return (select(rideSessions)
+          ..orderBy([(tbl) => OrderingTerm.desc(tbl.startedAt)]))
+        .watch()
+        .map((rows) => rows.map(_rowToModel).toList());
+  }
+
+  /// Stream of all distinct non-null tag values, alphabetically sorted.
+  Stream<List<String>> watchDistinctTags() {
+    final query = selectOnly(rideSessions, distinct: true)
+      ..addColumns([rideSessions.tag])
+      ..where(rideSessions.tag.isNotNull())
+      ..orderBy([OrderingTerm.asc(rideSessions.tag)]);
+    return query
+        .watch()
+        .map((rows) => rows
+            .map((r) => r.read(rideSessions.tag))
+            .whereType<String>()
+            .toList());
+  }
+
+  /// Stream of all completed sessions with a specific tag, newest-first.
+  Stream<List<RideSession>> watchSessionsByTag(String tag) {
+    return (select(rideSessions)
+          ..where((tbl) =>
+              tbl.tag.equals(tag) & tbl.endedAt.isNotNull())
           ..orderBy([(tbl) => OrderingTerm.desc(tbl.startedAt)]))
         .watch()
         .map((rows) => rows.map(_rowToModel).toList());
@@ -98,6 +131,7 @@ class RideDao extends DatabaseAccessor<AppDatabase> with _$RideDaoMixin {
       startPosition: startPosition,
       endPosition: endPosition,
       notes: row.notes,
+      tag: row.tag,
     );
   }
 }

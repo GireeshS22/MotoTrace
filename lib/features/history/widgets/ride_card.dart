@@ -56,6 +56,23 @@ class RideCard extends StatelessWidget {
                       children: [
                         Text(date, style: AppTextStyles.labelM),
                         const Spacer(),
+                        if (session.tag != null)
+                          Container(
+                            margin: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.gaugeNormal.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              session.tag!,
+                              style: AppTextStyles.labelS.copyWith(
+                                  color: AppColors.gaugeNormal),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         Text(time, style: AppTextStyles.caption),
                       ],
                     ),

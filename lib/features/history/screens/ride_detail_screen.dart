@@ -8,9 +8,12 @@ import 'package:intl/intl.dart';
 import '../../../core/models/ride_session.dart';
 import '../../../core/models/split_result.dart';
 import '../../../core/models/telemetry_point.dart';
+import '../../../core/storage/storage_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/utils/formatters.dart';
+import '../../ride/providers/ride_provider.dart';
+import '../../tags/providers/tag_provider.dart';
 import '../providers/ride_detail_provider.dart';
 import '../widgets/speed_map.dart';
 import '../../splits/widgets/split_history_bar.dart';
@@ -42,6 +45,28 @@ class _RideDetailScreenState extends ConsumerState<RideDetailScreen>
     super.dispose();
   }
 
+  Future<void> _editTag(
+      BuildContext context, WidgetRef ref, RideSession session) async {
+    final tagsAsync = ref.read(tagsListProvider);
+    final existingTags = tagsAsync.valueOrNull ?? [];
+
+    final newTag = await showModalBottomSheet<String?>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _TagEditSheet(
+        currentTag: session.tag,
+        existingTags: existingTags,
+      ),
+    );
+
+    if (newTag == null || !context.mounted) return;
+
+    final storage = ref.read(storageServiceProvider);
+    // Empty string means "remove tag".
+    await storage.updateTag(session.id, newTag.isEmpty ? null : newTag);
+  }
+
   @override
   Widget build(BuildContext context) {
     final detailAsync = ref.watch(rideDetailProvider(widget.sessionId));
@@ -56,6 +81,16 @@ class _RideDetailScreenState extends ConsumerState<RideDetailScreen>
           icon: const Icon(Icons.arrow_back, color: AppColors.iconActive),
           onPressed: () => context.pop(),
         ),
+        actions: [
+          if (detailAsync.valueOrNull?.session != null)
+            IconButton(
+              icon: const Icon(Icons.label_outline,
+                  color: AppColors.iconActive, size: 20),
+              onPressed: () =>
+                  _editTag(context, ref, detailAsync.valueOrNull!.session),
+              tooltip: 'Edit tag',
+            ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: AppColors.gaugeNormal,
@@ -130,10 +165,40 @@ class _OverviewTab extends StatelessWidget {
           child: const SpeedLegend(),
         ),
 
-        // Date header
+        // Date + tag header
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Text(date, style: AppTextStyles.caption),
+          child: Row(
+            children: [
+              Text(date, style: AppTextStyles.caption),
+              if (session.tag != null) ...[
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.gaugeNormal.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                        color: AppColors.gaugeNormal.withOpacity(0.4)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.label,
+                          size: 12, color: AppColors.gaugeNormal),
+                      const SizedBox(width: 4),
+                      Text(
+                        session.tag!,
+                        style: AppTextStyles.labelS.copyWith(
+                            color: AppColors.gaugeNormal),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
 
         // Stats grid
@@ -650,5 +715,209 @@ class _SpeedChart extends StatelessWidget {
     if (totalSeconds <= 300) return 60;
     if (totalSeconds <= 1800) return 300;
     return 600;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Tag edit bottom sheet
+// ---------------------------------------------------------------------------
+
+class _TagEditSheet extends StatefulWidget {
+  const _TagEditSheet({this.currentTag, required this.existingTags});
+  final String? currentTag;
+  final List<String> existingTags;
+
+  @override
+  State<_TagEditSheet> createState() => _TagEditSheetState();
+}
+
+class _TagEditSheetState extends State<_TagEditSheet> {
+  final _controller = TextEditingController();
+  bool _showNewField = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.currentTag != null &&
+        !widget.existingTags.contains(widget.currentTag)) {
+      _controller.text = widget.currentTag!;
+      _showNewField = true;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        24, 16, 24, MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 36, height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.divider,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text('EDIT TAG', style: AppTextStyles.headingM),
+          const SizedBox(height: 16),
+
+          if (widget.existingTags.isNotEmpty) ...[
+            Wrap(
+              spacing: 8, runSpacing: 8,
+              children: [
+                for (final tag in widget.existingTags)
+                  _Chip(
+                    label: tag,
+                    selected: tag == widget.currentTag,
+                    onTap: () => Navigator.pop(context, tag),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+
+          if (_showNewField) ...[
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              style: AppTextStyles.labelL,
+              decoration: InputDecoration(
+                hintText: 'Tag name',
+                hintStyle: AppTextStyles.labelL.copyWith(
+                    color: AppColors.dataTextDim),
+                filled: true,
+                fillColor: AppColors.background,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: AppColors.divider),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: AppColors.divider),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: AppColors.gaugeNormal),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12, vertical: 10),
+              ),
+            ),
+            const SizedBox(height: 8),
+            _Btn(
+              label: 'SAVE TAG',
+              color: AppColors.gaugeNormal,
+              onTap: () {
+                final t = _controller.text.trim();
+                if (t.isNotEmpty) Navigator.pop(context, t);
+              },
+            ),
+          ] else
+            _Btn(
+              label: '+ NEW TAG',
+              color: AppColors.gaugeNormal,
+              outlined: true,
+              onTap: () => setState(() => _showNewField = true),
+            ),
+
+          const SizedBox(height: 8),
+
+          if (widget.currentTag != null)
+            _Btn(
+              label: 'REMOVE TAG',
+              color: AppColors.recording,
+              outlined: true,
+              onTap: () => Navigator.pop(context, ''),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip(
+      {required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.gaugeNormal
+              : AppColors.gaugeNormal.withOpacity(0.12),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+              color: AppColors.gaugeNormal.withOpacity(0.4)),
+        ),
+        child: Text(
+          label,
+          style: AppTextStyles.labelL.copyWith(
+            color: selected ? AppColors.background : AppColors.dataText,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Btn extends StatelessWidget {
+  const _Btn({
+    required this.label,
+    required this.color,
+    required this.onTap,
+    this.outlined = false,
+  });
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+  final bool outlined;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: outlined ? Colors.transparent : color,
+            border: outlined ? Border.all(color: color) : null,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: AppTextStyles.headingM.copyWith(
+              color: outlined ? color : AppColors.background,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

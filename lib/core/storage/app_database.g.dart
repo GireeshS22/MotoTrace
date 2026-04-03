@@ -125,6 +125,11 @@ class $RideSessionsTable extends RideSessions
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
       'notes', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _tagMeta = const VerificationMeta('tag');
+  @override
+  late final GeneratedColumn<String> tag = GeneratedColumn<String>(
+      'tag', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -143,7 +148,8 @@ class $RideSessionsTable extends RideSessions
         startLng,
         endLat,
         endLng,
-        notes
+        notes,
+        tag,
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -244,6 +250,10 @@ class $RideSessionsTable extends RideSessions
       context.handle(
           _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
     }
+    if (data.containsKey('tag')) {
+      context.handle(
+          _tagMeta, tag.isAcceptableOrUnknown(data['tag']!, _tagMeta));
+    }
     return context;
   }
 
@@ -287,6 +297,8 @@ class $RideSessionsTable extends RideSessions
           .read(DriftSqlType.double, data['${effectivePrefix}end_lng']),
       notes: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}notes']),
+      tag: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}tag']),
     );
   }
 
@@ -315,6 +327,7 @@ class RideSessionRow extends DataClass implements Insertable<RideSessionRow> {
   final double? endLat;
   final double? endLng;
   final String? notes;
+  final String? tag;
   const RideSessionRow(
       {required this.id,
       required this.startedAt,
@@ -332,7 +345,8 @@ class RideSessionRow extends DataClass implements Insertable<RideSessionRow> {
       this.startLng,
       this.endLat,
       this.endLng,
-      this.notes});
+      this.notes,
+      this.tag});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -365,6 +379,9 @@ class RideSessionRow extends DataClass implements Insertable<RideSessionRow> {
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
     }
+    if (!nullToAbsent || tag != null) {
+      map['tag'] = Variable<String>(tag);
+    }
     return map;
   }
 
@@ -396,6 +413,7 @@ class RideSessionRow extends DataClass implements Insertable<RideSessionRow> {
           endLng == null && nullToAbsent ? const Value.absent() : Value(endLng),
       notes:
           notes == null && nullToAbsent ? const Value.absent() : Value(notes),
+      tag: tag == null && nullToAbsent ? const Value.absent() : Value(tag),
     );
   }
 
@@ -420,6 +438,7 @@ class RideSessionRow extends DataClass implements Insertable<RideSessionRow> {
       endLat: serializer.fromJson<double?>(json['endLat']),
       endLng: serializer.fromJson<double?>(json['endLng']),
       notes: serializer.fromJson<String?>(json['notes']),
+      tag: serializer.fromJson<String?>(json['tag']),
     );
   }
   @override
@@ -443,6 +462,7 @@ class RideSessionRow extends DataClass implements Insertable<RideSessionRow> {
       'endLat': serializer.toJson<double?>(endLat),
       'endLng': serializer.toJson<double?>(endLng),
       'notes': serializer.toJson<String?>(notes),
+      'tag': serializer.toJson<String?>(tag),
     };
   }
 
@@ -463,7 +483,8 @@ class RideSessionRow extends DataClass implements Insertable<RideSessionRow> {
           Value<double?> startLng = const Value.absent(),
           Value<double?> endLat = const Value.absent(),
           Value<double?> endLng = const Value.absent(),
-          Value<String?> notes = const Value.absent()}) =>
+          Value<String?> notes = const Value.absent(),
+          Value<String?> tag = const Value.absent()}) =>
       RideSessionRow(
         id: id ?? this.id,
         startedAt: startedAt ?? this.startedAt,
@@ -482,6 +503,7 @@ class RideSessionRow extends DataClass implements Insertable<RideSessionRow> {
         endLat: endLat.present ? endLat.value : this.endLat,
         endLng: endLng.present ? endLng.value : this.endLng,
         notes: notes.present ? notes.value : this.notes,
+        tag: tag.present ? tag.value : this.tag,
       );
   RideSessionRow copyWithCompanion(RideSessionsCompanion data) {
     return RideSessionRow(
@@ -516,6 +538,7 @@ class RideSessionRow extends DataClass implements Insertable<RideSessionRow> {
       endLat: data.endLat.present ? data.endLat.value : this.endLat,
       endLng: data.endLng.present ? data.endLng.value : this.endLng,
       notes: data.notes.present ? data.notes.value : this.notes,
+      tag: data.tag.present ? data.tag.value : this.tag,
     );
   }
 
@@ -538,7 +561,8 @@ class RideSessionRow extends DataClass implements Insertable<RideSessionRow> {
           ..write('startLng: $startLng, ')
           ..write('endLat: $endLat, ')
           ..write('endLng: $endLng, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('tag: $tag')
           ..write(')'))
         .toString();
   }
@@ -561,7 +585,8 @@ class RideSessionRow extends DataClass implements Insertable<RideSessionRow> {
       startLng,
       endLat,
       endLng,
-      notes);
+      notes,
+      tag);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -582,7 +607,8 @@ class RideSessionRow extends DataClass implements Insertable<RideSessionRow> {
           other.startLng == this.startLng &&
           other.endLat == this.endLat &&
           other.endLng == this.endLng &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.tag == this.tag);
 }
 
 class RideSessionsCompanion extends UpdateCompanion<RideSessionRow> {
@@ -603,6 +629,7 @@ class RideSessionsCompanion extends UpdateCompanion<RideSessionRow> {
   final Value<double?> endLat;
   final Value<double?> endLng;
   final Value<String?> notes;
+  final Value<String?> tag;
   final Value<int> rowid;
   const RideSessionsCompanion({
     this.id = const Value.absent(),
@@ -622,6 +649,7 @@ class RideSessionsCompanion extends UpdateCompanion<RideSessionRow> {
     this.endLat = const Value.absent(),
     this.endLng = const Value.absent(),
     this.notes = const Value.absent(),
+    this.tag = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RideSessionsCompanion.insert({
@@ -642,6 +670,7 @@ class RideSessionsCompanion extends UpdateCompanion<RideSessionRow> {
     this.endLat = const Value.absent(),
     this.endLng = const Value.absent(),
     this.notes = const Value.absent(),
+    this.tag = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         startedAt = Value(startedAt);
@@ -663,6 +692,7 @@ class RideSessionsCompanion extends UpdateCompanion<RideSessionRow> {
     Expression<double>? endLat,
     Expression<double>? endLng,
     Expression<String>? notes,
+    Expression<String>? tag,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -683,6 +713,7 @@ class RideSessionsCompanion extends UpdateCompanion<RideSessionRow> {
       if (endLat != null) 'end_lat': endLat,
       if (endLng != null) 'end_lng': endLng,
       if (notes != null) 'notes': notes,
+      if (tag != null) 'tag': tag,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -705,6 +736,7 @@ class RideSessionsCompanion extends UpdateCompanion<RideSessionRow> {
       Value<double?>? endLat,
       Value<double?>? endLng,
       Value<String?>? notes,
+      Value<String?>? tag,
       Value<int>? rowid}) {
     return RideSessionsCompanion(
       id: id ?? this.id,
@@ -724,6 +756,7 @@ class RideSessionsCompanion extends UpdateCompanion<RideSessionRow> {
       endLat: endLat ?? this.endLat,
       endLng: endLng ?? this.endLng,
       notes: notes ?? this.notes,
+      tag: tag ?? this.tag,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -782,6 +815,9 @@ class RideSessionsCompanion extends UpdateCompanion<RideSessionRow> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (tag.present) {
+      map['tag'] = Variable<String>(tag.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -808,6 +844,7 @@ class RideSessionsCompanion extends UpdateCompanion<RideSessionRow> {
           ..write('endLat: $endLat, ')
           ..write('endLng: $endLng, ')
           ..write('notes: $notes, ')
+          ..write('tag: $tag, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

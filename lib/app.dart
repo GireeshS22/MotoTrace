@@ -10,6 +10,7 @@ import 'features/dashboard/screens/dashboard_screen.dart';
 import 'features/history/screens/ride_history_screen.dart';
 import 'features/history/screens/ride_detail_screen.dart';
 import 'features/settings/screens/settings_screen.dart';
+import 'features/tags/screens/tag_stats_screen.dart';
 
 class DriveDataApp extends ConsumerStatefulWidget {
   const DriveDataApp({super.key, required this.onboardingCompleted});
@@ -65,6 +66,12 @@ class _DriveDataAppState extends ConsumerState<DriveDataApp> {
         GoRoute(
           path: '/settings',
           builder: (_, __) => const SettingsScreen(),
+        ),
+        GoRoute(
+          path: '/tags/:name',
+          builder: (_, state) => TagStatsScreen(
+            tag: state.pathParameters['name']!,
+          ),
         ),
       ],
     );

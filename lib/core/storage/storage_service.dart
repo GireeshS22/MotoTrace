@@ -44,6 +44,17 @@ class StorageService {
   /// Delete a session and all its telemetry rows.
   Future<void> deleteSession(String id) => _rideDao.deleteSession(id);
 
+  /// Update or clear the tag on a session.
+  Future<void> updateTag(String id, String? tag) =>
+      _rideDao.updateTag(id, tag);
+
+  /// Stream of distinct tag names, alphabetically sorted.
+  Stream<List<String>> watchDistinctTags() => _rideDao.watchDistinctTags();
+
+  /// Stream of completed sessions with a given tag, newest-first.
+  Stream<List<RideSession>> watchSessionsByTag(String tag) =>
+      _rideDao.watchSessionsByTag(tag);
+
   // -------------------------------------------------------------------------
   // Telemetry operations
   // -------------------------------------------------------------------------

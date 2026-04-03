@@ -6,6 +6,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'package:drive_data/core/models/geo_point.dart';
+import 'package:drive_data/core/models/split_result.dart';
 import 'package:drive_data/core/models/telemetry_point.dart';
 import 'package:drive_data/core/sensors/sensor_models.dart';
 import 'package:drive_data/core/storage/storage_service.dart';
@@ -90,22 +91,29 @@ class Ride extends _$Ride {
   // ---------------------------------------------------------------------------
 
   /// Requests GPS permission, creates a session, and begins recording.
-  Future<void> startRide() async {
+  /// Pass [tag] to associate this ride with a named route (e.g. "home - office").
+  Future<void> startRide({String? tag}) async {
     if (!state.isIdle) return;
 
     final bool permitted = await _requestGpsPermission();
     if (!permitted) return;
 
     final RideService service = ref.read(rideServiceProvider);
-    final String sessionId = await service.startRide();
+    final String sessionId = await service.startRide(tag: tag);
 
     await WakelockPlus.enable();
+
+    // Load tag average splits so live comparison works.
+    Map<int, int> tagAvgSplits = {};
+    if (tag != null) {
+      tagAvgSplits = await _loadTagAvgSplits(tag);
+    }
 
     // Reset all session providers for a fresh ride
     ref.read(tripProvider.notifier).reset();
     ref.read(leanProvider.notifier).reset();
     ref.read(gForceProvider.notifier).reset();
-    ref.read(splitsProvider.notifier).reset();
+    ref.read(splitsProvider.notifier).reset(tagAvgSplits: tagAvgSplits);
     ref.read(mapTrailProvider.notifier).reset();
 
     _previousAltitudeM = null;
@@ -114,6 +122,7 @@ class Ride extends _$Ride {
       status: RideStatus.recording,
       sessionId: sessionId,
       startedAt: DateTime.now(),
+      tag: tag,
       isGpsReady: false,
     );
 
@@ -288,6 +297,89 @@ class Ride extends _$Ride {
     _timer = null;
     _dbSyncTimer?.cancel();
     _dbSyncTimer = null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Internal: tag average splits
+  // ---------------------------------------------------------------------------
+
+  /// Loads all completed sessions with [tag], computes splits for each from
+  /// stored telemetry, then returns the average duration per split number.
+  Future<Map<int, int>> _loadTagAvgSplits(String tag) async {
+    try {
+      final storage = ref.read(storageServiceProvider);
+      final sessions = await storage.watchSessionsByTag(tag).first;
+      if (sessions.isEmpty) return {};
+
+      // Accumulate total ms and count per split number across all rides.
+      final totals = <int, int>{};
+      final counts = <int, int>{};
+
+      for (final session in sessions) {
+        final telemetry =
+            await storage.getTelemetryForSession(session.id);
+        if (telemetry.length < 2) continue;
+
+        final splits = _computeSplitsFromTelemetry(telemetry, 1000.0);
+        for (final split in splits) {
+          totals[split.splitNumber] =
+              (totals[split.splitNumber] ?? 0) + split.durationMs;
+          counts[split.splitNumber] =
+              (counts[split.splitNumber] ?? 0) + 1;
+        }
+      }
+
+      return {
+        for (final n in totals.keys)
+          n: totals[n]! ~/ counts[n]!,
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Minimal split computation from telemetry (mirrors ride_detail_screen logic).
+  static List<SplitResult> _computeSplitsFromTelemetry(
+    List<TelemetryPoint> telemetry,
+    double splitDistanceMeters,
+  ) {
+    if (telemetry.length < 2) return [];
+    final splits = <SplitResult>[];
+    double cumDist = 0.0;
+    double splitStartDist = 0.0;
+    int splitStartMs = telemetry.first.timestamp.millisecondsSinceEpoch;
+    int splitCount = 0;
+
+    for (int i = 1; i < telemetry.length; i++) {
+      final segmentM =
+          telemetry[i - 1].position.distanceTo(telemetry[i].position);
+      cumDist += segmentM;
+
+      while (cumDist - splitStartDist >= splitDistanceMeters) {
+        splitCount++;
+        final splitEndDist = splitStartDist + splitDistanceMeters;
+        final distBeforeSegment = cumDist - segmentM;
+        final distIntoSegment = splitEndDist - distBeforeSegment;
+        final fraction = segmentM > 0
+            ? (distIntoSegment / segmentM).clamp(0.0, 1.0)
+            : 1.0;
+        final prevMs = telemetry[i - 1].timestamp.millisecondsSinceEpoch;
+        final currMs = telemetry[i].timestamp.millisecondsSinceEpoch;
+        final splitTimeMs = (prevMs + (currMs - prevMs) * fraction).round();
+        final durationMs = splitTimeMs - splitStartMs;
+
+        splits.add(SplitResult(
+          splitNumber: splitCount,
+          distanceMeters: splitDistanceMeters,
+          durationMs: durationMs,
+          completedAt: DateTime.fromMillisecondsSinceEpoch(splitTimeMs),
+        ));
+
+        splitStartDist += splitDistanceMeters;
+        splitStartMs = splitTimeMs;
+      }
+    }
+    return splits;
   }
 
   // ---------------------------------------------------------------------------
