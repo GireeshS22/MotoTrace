@@ -17,7 +17,6 @@ import '../../gforce/widgets/gforce_dot.dart';
 import '../../splits/providers/splits_provider.dart';
 import '../../splits/widgets/split_display.dart';
 import '../../splits/widgets/split_flash.dart';
-import '../../trip/providers/trip_provider.dart';
 import '../widgets/widget_grid.dart';
 
 /// Full-screen dashboard with configurable widget grid.
@@ -227,7 +226,7 @@ class _SplitsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final splits = ref.watch(splitsProvider);
-    final tripState = ref.watch(tripProvider);
+    final rideState = ref.watch(rideProvider);
     final splitDistance = ref.watch(splitDistanceProvider);
 
     return Column(
@@ -237,7 +236,7 @@ class _SplitsPage extends ConsumerWidget {
           child: Center(
             child: SplitDisplay(
               currentSplit: splits.isNotEmpty ? splits.last : null,
-              distanceMeters: tripState.distanceMeters % splitDistance,
+              distanceMeters: rideState.distanceMeters % splitDistance,
               splitDistanceM: splitDistance,
             ),
           ),
@@ -303,7 +302,7 @@ class _RacePage extends ConsumerWidget {
     final speedStats = ref.watch(speedStatsProvider);
     final lean = ref.watch(leanProvider);
     final gforce = ref.watch(gForceProvider);
-    final trip = ref.watch(tripProvider);
+    final rideState = ref.watch(rideProvider);
     final splits = ref.watch(splitsProvider);
 
     return Padding(
@@ -338,7 +337,7 @@ class _RacePage extends ConsumerWidget {
                 Expanded(
                   child: _BigStat(
                     label: 'DISTANCE',
-                    value: '${Formatters.distanceKm(trip.distanceMeters)} km',
+                    value: '${Formatters.distanceKm(rideState.distanceMeters)} km',
                   ),
                 ),
               ],

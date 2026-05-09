@@ -39,7 +39,7 @@ final rideServiceProvider = Provider<RideService>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef RideServiceRef = ProviderRef<RideService>;
-String _$rideHash() => r'ddc2109b745d710d5c7b9e0704bc71436a725f39';
+String _$rideHash() => r'1b864e094a54276af3be3fca7e31cef9cc5b8eb7';
 
 /// Manages the full lifecycle of an active ride: start → record → stop/pause.
 ///
@@ -48,8 +48,7 @@ String _$rideHash() => r'ddc2109b745d710d5c7b9e0704bc71436a725f39';
 ///
 /// Copied from [Ride].
 @ProviderFor(Ride)
-final rideProvider =
-    NotifierProvider<Ride, ActiveRideState>.internal(
+final rideProvider = NotifierProvider<Ride, ActiveRideState>.internal(
   Ride.new,
   name: r'rideProvider',
   debugGetCreateSourceHash:

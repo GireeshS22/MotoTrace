@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/utils/formatters.dart';
+import '../../ride/providers/ride_provider.dart';
 import '../../ride/providers/sensor_provider.dart';
 import '../../speedometer/providers/speed_provider.dart';
 import '../../splits/providers/splits_provider.dart';
@@ -11,6 +12,12 @@ import '../../gforce/providers/gforce_provider.dart';
 import '../../trip/providers/trip_provider.dart';
 import '../../splits/widgets/split_flash.dart';
 
+// Group accent colors — left border on every tile in the group
+const _kSpeedColor    = Color(0xFF00BCD4); // cyan
+const _kLeanColor     = Color(0xFFFFA726); // amber
+const _kGforceColor   = Color(0xFFAB47BC); // purple
+const _kDistanceColor = Color(0xFF66BB6A); // green
+
 /// Non-scrollable data panel — all metrics share the available space via
 /// Expanded flex so nothing overflows in portrait split or landscape full-data.
 class DataPanel extends ConsumerWidget {
@@ -18,13 +25,14 @@ class DataPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fused = ref.watch(fusedReadingProvider).valueOrNull;
-    final speedStats = ref.watch(speedStatsProvider);
-    final leanState = ref.watch(leanProvider);
+    final fused       = ref.watch(fusedReadingProvider).valueOrNull;
+    final speedStats  = ref.watch(speedStatsProvider);
+    final leanState   = ref.watch(leanProvider);
     final gforceState = ref.watch(gForceProvider);
-    final tripState = ref.watch(tripProvider);
-    final splits = ref.watch(splitsProvider);
-    final flashSplit = ref.watch(activeSplitFlashProvider);
+    final tripState   = ref.watch(tripProvider);
+    final rideState   = ref.watch(rideProvider);
+    final splits      = ref.watch(splitsProvider);
+    final flashSplit  = ref.watch(activeSplitFlashProvider);
 
     final lastSplit = splits.isNotEmpty ? splits.last : null;
 
@@ -40,6 +48,7 @@ class DataPanel extends ConsumerWidget {
             ),
           Expanded(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // ── SPEED ──────────────────────────────────────────────────
                 Expanded(
@@ -49,6 +58,7 @@ class DataPanel extends ConsumerWidget {
                     value: Formatters.speed(fused?.speedKmh ?? 0),
                     unit: 'km/h',
                     valueColor: _speedColor(fused?.speedKmh ?? 0),
+                    groupColor: _kSpeedColor,
                     large: true,
                   ),
                 ),
@@ -60,6 +70,7 @@ class DataPanel extends ConsumerWidget {
                         label: 'MAX',
                         value: Formatters.speed(speedStats.maxKmh),
                         unit: 'km/h',
+                        groupColor: _kSpeedColor,
                       ),
                     ),
                     _vDiv(),
@@ -68,6 +79,7 @@ class DataPanel extends ConsumerWidget {
                         label: 'AVG',
                         value: Formatters.speed(speedStats.avgKmh),
                         unit: 'km/h',
+                        groupColor: _kSpeedColor,
                       ),
                     ),
                   ]),
@@ -80,6 +92,7 @@ class DataPanel extends ConsumerWidget {
                     label: 'LEAN',
                     value: Formatters.leanAngle(leanState.currentDeg),
                     valueColor: _leanColor(leanState.currentDeg.abs()),
+                    groupColor: _kLeanColor,
                     large: true,
                   ),
                 ),
@@ -90,6 +103,7 @@ class DataPanel extends ConsumerWidget {
                       child: _FitTile(
                         label: 'MAX L',
                         value: Formatters.angle(leanState.maxLeftDeg),
+                        groupColor: _kLeanColor,
                       ),
                     ),
                     _vDiv(),
@@ -97,6 +111,7 @@ class DataPanel extends ConsumerWidget {
                       child: _FitTile(
                         label: 'MAX R',
                         value: Formatters.angle(leanState.maxRightDeg),
+                        groupColor: _kLeanColor,
                       ),
                     ),
                   ]),
@@ -110,6 +125,7 @@ class DataPanel extends ConsumerWidget {
                       child: _FitTile(
                         label: 'LONG G',
                         value: Formatters.gForce(gforceState.currentLongG),
+                        groupColor: _kGforceColor,
                       ),
                     ),
                     _vDiv(),
@@ -117,6 +133,7 @@ class DataPanel extends ConsumerWidget {
                       child: _FitTile(
                         label: 'LAT G',
                         value: Formatters.gForce(gforceState.currentLatG),
+                        groupColor: _kGforceColor,
                       ),
                     ),
                   ]),
@@ -127,8 +144,9 @@ class DataPanel extends ConsumerWidget {
                   flex: 3,
                   child: _FitTile(
                     label: 'DISTANCE',
-                    value: Formatters.distanceKm(tripState.distanceMeters),
+                    value: Formatters.distanceKm(rideState.distanceMeters),
                     unit: 'km',
+                    groupColor: _kDistanceColor,
                     large: true,
                   ),
                 ),
@@ -139,6 +157,7 @@ class DataPanel extends ConsumerWidget {
                       child: _FitTile(
                         label: 'MOVING',
                         value: Formatters.rideTimer(tripState.movingTimeSeconds),
+                        groupColor: _kDistanceColor,
                       ),
                     ),
                     _vDiv(),
@@ -146,6 +165,7 @@ class DataPanel extends ConsumerWidget {
                       child: _FitTile(
                         label: 'TOTAL',
                         value: Formatters.rideTimer(tripState.totalTimeSeconds),
+                        groupColor: _kDistanceColor,
                       ),
                     ),
                   ]),
@@ -170,6 +190,7 @@ class DataPanel extends ConsumerWidget {
                                 ? AppColors.faster
                                 : AppColors.slower)
                             : null,
+                        groupColor: _kDistanceColor,
                       ),
                     ),
                     _vDiv(),
@@ -177,6 +198,7 @@ class DataPanel extends ConsumerWidget {
                       child: _FitTile(
                         label: 'ALTITUDE',
                         value: Formatters.altitude(fused?.altitudeM ?? 0),
+                        groupColor: _kDistanceColor,
                       ),
                     ),
                   ]),
@@ -208,12 +230,14 @@ class DataPanel extends ConsumerWidget {
 // ---------------------------------------------------------------------------
 // Tile that fills whatever height Expanded gives it — no fixed minHeight.
 // Value text uses FittedBox so it scales down if space is very tight.
+// groupColor drives a 3px left accent border indicating the data group.
 // ---------------------------------------------------------------------------
 
 class _FitTile extends StatelessWidget {
   const _FitTile({
     required this.label,
     required this.value,
+    required this.groupColor,
     this.unit,
     this.valueColor,
     this.subValue,
@@ -223,6 +247,7 @@ class _FitTile extends StatelessWidget {
 
   final String label;
   final String value;
+  final Color groupColor;
   final String? unit;
   final Color? valueColor;
   final String? subValue;
@@ -235,17 +260,18 @@ class _FitTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(
+          left: BorderSide(color: groupColor, width: 3),
           bottom: BorderSide(color: AppColors.divider, width: 1),
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             label,
-            style: AppTextStyles.labelS,
+            style: AppTextStyles.labelS.copyWith(color: groupColor),
             maxLines: 1,
             overflow: TextOverflow.clip,
           ),

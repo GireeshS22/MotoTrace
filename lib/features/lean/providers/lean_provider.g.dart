@@ -6,7 +6,7 @@ part of 'lean_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$leanHash() => r'4448dc705bfdcfcc71dbf2e45605bd3feea4c04a';
+String _$leanHash() => r'3e653a56d0b8e70f7bab4020ef655c75bcba1dc6';
 
 /// Tracks lean angle and session max values.
 ///

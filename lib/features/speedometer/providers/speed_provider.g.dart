@@ -6,7 +6,7 @@ part of 'speed_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$speedStatsHash() => r'e743e7570a976ade169ea2fb2b80b27d6dc77679';
+String _$speedStatsHash() => r'17eae8ab13218de02e0baf29cf4f738aff5eb35e';
 
 /// Tracks per-session speed statistics, updating on every [FusedReading].
 ///

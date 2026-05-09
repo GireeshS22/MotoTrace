@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -69,6 +70,8 @@ class Ride extends _$Ride {
   Timer? _dbSyncTimer;
 
   double? _previousAltitudeM;
+  double? _previousLatitude;
+  double? _previousLongitude;
 
   @override
   ActiveRideState build() {
@@ -117,6 +120,8 @@ class Ride extends _$Ride {
     ref.read(mapTrailProvider.notifier).reset();
 
     _previousAltitudeM = null;
+    _previousLatitude = null;
+    _previousLongitude = null;
 
     state = ActiveRideState(
       status: RideStatus.recording,
@@ -213,12 +218,19 @@ class Ride extends _$Ride {
       state = state.copyWith(maxSpeedKmh: reading.speedKmh);
     }
 
-    // Distance accumulation (speed × 1 s converted to metres)
-    if (isMoving) {
-      final double deltaM = (reading.speedKmh / 3.6); // km/h → m/s × 1 s
+    // Distance accumulation (Haversine GPS displacement)
+    if (reading.isGpsValid && _previousLatitude != null) {
+      final double deltaM = _haversine(
+        _previousLatitude!, _previousLongitude!,
+        reading.latitude, reading.longitude,
+      );
       state = state.copyWith(
         distanceMeters: state.distanceMeters + deltaM,
       );
+    }
+    if (reading.isGpsValid) {
+      _previousLatitude = reading.latitude;
+      _previousLongitude = reading.longitude;
     }
 
     // Elevation tracking
@@ -385,6 +397,17 @@ class Ride extends _$Ride {
   // ---------------------------------------------------------------------------
   // Internal: permissions
   // ---------------------------------------------------------------------------
+
+  static double _haversine(double lat1, double lon1, double lat2, double lon2) {
+    const double earthRadius = 6371000; // metres
+    final dLat = (lat2 - lat1) * math.pi / 180;
+    final dLon = (lon2 - lon1) * math.pi / 180;
+    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(lat1 * math.pi / 180) * math.cos(lat2 * math.pi / 180) *
+        math.sin(dLon / 2) * math.sin(dLon / 2);
+    final c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+    return earthRadius * c;
+  }
 
   Future<bool> _requestGpsPermission() async {
     PermissionStatus status = await Permission.locationWhenInUse.status;

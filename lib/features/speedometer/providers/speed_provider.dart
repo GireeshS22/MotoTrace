@@ -68,9 +68,11 @@ class SpeedStats extends _$SpeedStats {
 
   @override
   SpeedStatsData build() {
-    // Watch for ride state changes to detect a new session.
-    final ActiveRideState rideState = ref.watch(rideProvider);
-    _checkSessionReset(rideState.sessionId);
+    // Detect new sessions without triggering rebuild on every ride state change.
+    _checkSessionReset(ref.read(rideProvider).sessionId);
+    ref.listen<ActiveRideState>(rideProvider, (_, rideState) {
+      _checkSessionReset(rideState.sessionId);
+    });
 
     // Subscribe to sensor stream for live updates.
     ref.listen<AsyncValue<FusedReading>>(

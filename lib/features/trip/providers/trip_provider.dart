@@ -1,10 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:drive_data/core/sensors/sensor_models.dart';
+import 'package:drive_data/features/ride/providers/ride_provider.dart';
 import 'package:drive_data/features/ride/providers/sensor_provider.dart';
 import 'package:drive_data/features/splits/providers/splits_provider.dart';
 import 'package:drive_data/features/splits/services/split_service.dart';
@@ -18,7 +17,6 @@ part 'trip_provider.g.dart';
 @immutable
 class TripState {
   const TripState({
-    this.distanceMeters = 0.0,
     this.movingTimeSeconds = 0,
     this.totalTimeSeconds = 0,
     this.currentAltitudeM = 0.0,
@@ -26,9 +24,6 @@ class TripState {
     this.totalDescentM = 0.0,
     this.isStopped = false,
   });
-
-  /// Accumulated GPS-derived trip distance in metres.
-  final double distanceMeters;
 
   /// Seconds the bike was considered moving (speed >= 2 km/h).
   final int movingTimeSeconds;
@@ -51,7 +46,6 @@ class TripState {
   int get stoppedTimeSeconds => totalTimeSeconds - movingTimeSeconds;
 
   TripState copyWith({
-    double? distanceMeters,
     int? movingTimeSeconds,
     int? totalTimeSeconds,
     double? currentAltitudeM,
@@ -60,7 +54,6 @@ class TripState {
     bool? isStopped,
   }) {
     return TripState(
-      distanceMeters: distanceMeters ?? this.distanceMeters,
       movingTimeSeconds: movingTimeSeconds ?? this.movingTimeSeconds,
       totalTimeSeconds: totalTimeSeconds ?? this.totalTimeSeconds,
       currentAltitudeM: currentAltitudeM ?? this.currentAltitudeM,
@@ -77,8 +70,9 @@ class TripState {
 
 /// Accumulates trip metrics by listening to [fusedReadingProvider].
 ///
-/// Distance is derived from GPS displacement between successive readings.
-/// Stopped detection: speed < 2 km/h for > 3 seconds resets moving timer.
+/// Distance is owned by [rideProvider] (single source of truth shared with
+/// the lock-screen notification); this notifier reads it for split detection
+/// only. Stopped detection: speed < 2 km/h for > 3 seconds resets moving timer.
 /// Fires split events via [splitsProvider] and [activeSplitFlashProvider]
 /// whenever a split boundary is crossed.
 @Riverpod(keepAlive: true)
@@ -121,17 +115,11 @@ class Trip extends _$Trip {
     final dtSeconds = now.difference(prevTime).inMilliseconds / 1000.0;
     if (dtSeconds <= 0) return;
 
-    // --- Distance: Haversine displacement ---
-    double deltaDistance = 0.0;
-    if (reading.isGpsValid) {
-      deltaDistance = _haversine(prev, reading);
-    }
-
-    final newDistance = state.distanceMeters + deltaDistance;
-
     // --- Split detection ---
+    // Distance is owned by rideProvider (single source of truth).
+    final rideDistance = ref.read(rideProvider).distanceMeters;
     final splitResult = _splitService.processDistance(
-      newDistance,
+      rideDistance,
       nowMs: now.millisecondsSinceEpoch,
     );
     if (splitResult != null) {
@@ -167,7 +155,6 @@ class Trip extends _$Trip {
     _lastUpdateTime = now;
 
     state = state.copyWith(
-      distanceMeters: newDistance,
       movingTimeSeconds: state.movingTimeSeconds + movingDelta,
       totalTimeSeconds: state.totalTimeSeconds + totalDelta,
       currentAltitudeM: reading.altitudeM,
@@ -175,21 +162,6 @@ class Trip extends _$Trip {
       totalDescentM: newDescent,
       isStopped: isStopped,
     );
-  }
-
-  /// Haversine distance in metres between two FusedReadings.
-  double _haversine(FusedReading a, FusedReading b) {
-    const double earthRadius = 6371000; // metres
-    final lat1 = a.latitude * math.pi / 180;
-    final lat2 = b.latitude * math.pi / 180;
-    final dLat = (b.latitude - a.latitude) * math.pi / 180;
-    final dLon = (b.longitude - a.longitude) * math.pi / 180;
-
-    final h = math.sin(dLat / 2) * math.sin(dLat / 2) +
-        math.cos(lat1) * math.cos(lat2) *
-        math.sin(dLon / 2) * math.sin(dLon / 2);
-    final c = 2 * math.atan2(math.sqrt(h), math.sqrt(1 - h));
-    return earthRadius * c;
   }
 
   /// Reset all trip data and splits — call at the start of a new ride.

@@ -6,7 +6,7 @@ part of 'trip_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$tripHash() => r'92c14431bab8c7f2ca2eb87fd5fac2abfcdb13e9';
+String _$tripHash() => r'71edad83096be2ab1d7b3004cffa920a107cb035';
 
 /// Accumulates trip metrics by listening to [fusedReadingProvider].
 ///

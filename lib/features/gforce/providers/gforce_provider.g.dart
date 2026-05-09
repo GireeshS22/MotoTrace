@@ -6,7 +6,7 @@ part of 'gforce_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$gForceHash() => r'266862d58270426da3dde0ff9a0ecc3df97e597f';
+String _$gForceHash() => r'984255c2ab9b5606c0b783f5e7d2fbfc19ea77a4';
 
 /// Tracks G-force session stats and keeps buffers for live visualisation.
 ///
@@ -15,8 +15,7 @@ String _$gForceHash() => r'266862d58270426da3dde0ff9a0ecc3df97e597f';
 ///
 /// Copied from [GForce].
 @ProviderFor(GForce)
-final gForceProvider =
-    NotifierProvider<GForce, GForceState>.internal(
+final gForceProvider = NotifierProvider<GForce, GForceState>.internal(
   GForce.new,
   name: r'gForceProvider',
   debugGetCreateSourceHash:

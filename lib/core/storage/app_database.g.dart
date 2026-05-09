@@ -149,7 +149,7 @@ class $RideSessionsTable extends RideSessions
         endLat,
         endLng,
         notes,
-        tag,
+        tag
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1536,6 +1536,7 @@ typedef $$RideSessionsTableCreateCompanionBuilder = RideSessionsCompanion
   Value<double?> endLat,
   Value<double?> endLng,
   Value<String?> notes,
+  Value<String?> tag,
   Value<int> rowid,
 });
 typedef $$RideSessionsTableUpdateCompanionBuilder = RideSessionsCompanion
@@ -1557,6 +1558,7 @@ typedef $$RideSessionsTableUpdateCompanionBuilder = RideSessionsCompanion
   Value<double?> endLat,
   Value<double?> endLng,
   Value<String?> notes,
+  Value<String?> tag,
   Value<int> rowid,
 });
 
@@ -1646,6 +1648,9 @@ class $$RideSessionsTableFilterComposer
   ColumnFilters<String> get notes => $composableBuilder(
       column: $table.notes, builder: (column) => ColumnFilters(column));
 
+  ColumnFilters<String> get tag => $composableBuilder(
+      column: $table.tag, builder: (column) => ColumnFilters(column));
+
   Expression<bool> telemetryPointsRefs(
       Expression<bool> Function($$TelemetryPointsTableFilterComposer f) f) {
     final $$TelemetryPointsTableFilterComposer composer = $composerBuilder(
@@ -1733,6 +1738,9 @@ class $$RideSessionsTableOrderingComposer
 
   ColumnOrderings<String> get notes => $composableBuilder(
       column: $table.notes, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get tag => $composableBuilder(
+      column: $table.tag, builder: (column) => ColumnOrderings(column));
 }
 
 class $$RideSessionsTableAnnotationComposer
@@ -1794,6 +1802,9 @@ class $$RideSessionsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get tag =>
+      $composableBuilder(column: $table.tag, builder: (column) => column);
 
   Expression<T> telemetryPointsRefs<T extends Object>(
       Expression<T> Function($$TelemetryPointsTableAnnotationComposer a) f) {
@@ -1857,6 +1868,7 @@ class $$RideSessionsTableTableManager extends RootTableManager<
             Value<double?> endLat = const Value.absent(),
             Value<double?> endLng = const Value.absent(),
             Value<String?> notes = const Value.absent(),
+            Value<String?> tag = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               RideSessionsCompanion(
@@ -1877,6 +1889,7 @@ class $$RideSessionsTableTableManager extends RootTableManager<
             endLat: endLat,
             endLng: endLng,
             notes: notes,
+            tag: tag,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -1897,6 +1910,7 @@ class $$RideSessionsTableTableManager extends RootTableManager<
             Value<double?> endLat = const Value.absent(),
             Value<double?> endLng = const Value.absent(),
             Value<String?> notes = const Value.absent(),
+            Value<String?> tag = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               RideSessionsCompanion.insert(
@@ -1917,6 +1931,7 @@ class $$RideSessionsTableTableManager extends RootTableManager<
             endLat: endLat,
             endLng: endLng,
             notes: notes,
+            tag: tag,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

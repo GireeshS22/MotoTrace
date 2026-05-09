@@ -6,15 +6,14 @@ part of 'splits_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$splitsHash() => r'52a9e660081412faf861ad741a7017f805b18aa7';
+String _$splitsHash() => r'fbec6f7472a2274f6af2aa3351820906262e34a5';
 
 /// Holds all completed [SplitResult]s for the current ride, in order.
 /// Starts empty; grows as splits complete.
 ///
 /// Copied from [Splits].
 @ProviderFor(Splits)
-final splitsProvider =
-    NotifierProvider<Splits, List<SplitResult>>.internal(
+final splitsProvider = NotifierProvider<Splits, List<SplitResult>>.internal(
   Splits.new,
   name: r'splitsProvider',
   debugGetCreateSourceHash:
@@ -24,15 +23,14 @@ final splitsProvider =
 );
 
 typedef _$Splits = Notifier<List<SplitResult>>;
-String _$splitDistanceHash() => r'05a133147255cd09d6fc0953f4efe6a4838d359d';
+String _$splitDistanceHash() => r'21fe8cd6629c25ecaea39a7b9e3f4b2e938c8dde';
 
 /// Target distance per split in metres.
 /// Default 1000 = 1 KM.  User can change to 500, 2000, 5000, etc.
 ///
 /// Copied from [SplitDistance].
 @ProviderFor(SplitDistance)
-final splitDistanceProvider =
-    NotifierProvider<SplitDistance, double>.internal(
+final splitDistanceProvider = NotifierProvider<SplitDistance, double>.internal(
   SplitDistance.new,
   name: r'splitDistanceProvider',
   debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
@@ -43,7 +41,7 @@ final splitDistanceProvider =
 );
 
 typedef _$SplitDistance = Notifier<double>;
-String _$activeSplitFlashHash() => r'047831e1602d4a970f592f57a6fdeb9e7e0b3739';
+String _$activeSplitFlashHash() => r'89cba5a041c9129f594788ae47276ce28912d64d';
 
 /// Holds the most recent [SplitResult] for a 10-second flash overlay.
 /// Automatically clears itself after the timer expires.

@@ -7,6 +7,7 @@ import '../../../core/theme/text_styles.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/shift_light_bar.dart';
 import '../../lean/providers/lean_provider.dart';
+import '../../ride/providers/ride_provider.dart';
 import '../../ride/providers/sensor_provider.dart';
 import '../../speedometer/providers/speed_provider.dart';
 import '../../splits/providers/splits_provider.dart';
@@ -129,6 +130,7 @@ class _LandscapeDataStrip extends ConsumerWidget {
     final speedStats = ref.watch(speedStatsProvider);
     final leanState = ref.watch(leanProvider);
     final tripState = ref.watch(tripProvider);
+    final rideState = ref.watch(rideProvider);
     final splits = ref.watch(splitsProvider);
 
     final lastSplit = splits.isNotEmpty ? splits.last : null;
@@ -156,7 +158,7 @@ class _LandscapeDataStrip extends ConsumerWidget {
           _vDivider(),
           _LandscapeTile(
             label: 'DISTANCE',
-            value: Formatters.distanceKm(tripState.distanceMeters),
+            value: Formatters.distanceKm(rideState.distanceMeters),
             unit: 'km',
             sub: Formatters.rideTimer(tripState.movingTimeSeconds),
           ),
